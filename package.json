@@ -1,0 +1,10 @@
+</> JSON
+{
+  "name": "secure-pipeline-assignment",
+  "version": "1.0.0",
+  "description": "Secure CI CD Pipeline Assignment",
+  "main": "config.js",
+  "scripts": {
+    "test": "echo \"No tests configured\""
+  }
+}
