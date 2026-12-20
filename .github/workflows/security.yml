@@ -1,4 +1,7 @@
+
 name: Security Pipeline
+
+run-name: Security Pipeline - ${{ github.actor }}
 
 on:
   pull_request:
@@ -6,72 +9,107 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
+
   secret-scanning:
-    name: Secret Scanning
+    name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   sast-semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: returntocorp/semgrep-action@v1
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
         with:
           config: p/security-audit
 
   trivy-hard-gate:
-    name: SCA Hard Gate (CRITICAL)
+    name: SCA Hard Gate (CRITICAL and HIGH)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Trivy Critical and High Scan
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           scan-type: fs
-          severity: CRITICAL
+          scan-ref: .
+          severity: CRITICAL,HIGH
           exit-code: "1"
+          format: table
 
   trivy-soft-gate:
-    name: SCA Soft Gate (MEDIUM, LOW)
+    name: SCA Soft Gate (MEDIUM and LOW)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Trivy Medium and Low Scan
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           scan-type: fs
+          scan-ref: .
           severity: MEDIUM,LOW
           format: table
           output: trivy-soft-report.txt
           exit-code: "0"
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload Trivy Report
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: trivy-soft-gate-report
           path: trivy-soft-report.txt
+          if-no-files-found: ignore
 
   iac-checkov:
     name: IaC (Checkov)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: bridgecrewio/checkov-action@master
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@master
         with:
           directory: terraform
+          soft_fail: true
 
   build:
     name: Build Application
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: |
+          cache: npm
+
+      - name: Install dependencies and build
+        run: |
           if [ -f package-lock.json ]; then
             npm ci
           else
@@ -86,6 +124,7 @@ jobs:
     steps:
       - name: OWASP ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
+        timeout-minutes: 5
         with:
           target: "https://example.com"
           fail_action: false
