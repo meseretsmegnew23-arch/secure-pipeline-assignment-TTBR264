@@ -1,4 +1,5 @@
 resource "aws_security_group" "open_ssh" {
+  #checkov:skip=CKV2_AWS_5:Standalone security group for assignment
   name        = "open-ssh-sg"
   description = "Restricted SSH access from private CIDR"
 
