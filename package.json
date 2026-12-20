@@ -1,10 +1,12 @@
-</> JSON
 {
-  "name": "secure-pipeline-assignment",
+  "name": "secure-pipeline-assignment-ttbr264",
   "version": "1.0.0",
-  "description": "Secure CI CD Pipeline Assignment",
+  "description": "Secure CI/CD pipeline assignment",
   "main": "config.js",
   "scripts": {
-    "test": "echo \"No tests configured\""
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "lodash": "^4.17.21"
   }
 }
