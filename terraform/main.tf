@@ -4,6 +4,7 @@ resource "aws_security_group" "open_ssh" {
   description = "Restricted SSH access from private CIDR"
 
   ingress {
+    description = "SSH from private CIDR"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -11,6 +12,7 @@ resource "aws_security_group" "open_ssh" {
   }
 
   egress {
+    description = "Outbound traffic to private CIDR"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
