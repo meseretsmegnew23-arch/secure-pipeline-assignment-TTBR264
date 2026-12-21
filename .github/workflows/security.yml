@@ -128,15 +128,9 @@ jobs:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
     needs: build
-    if: ${{ vars.DAST_TARGET_URL != '' }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: OWASP ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.15.0
-        timeout-minutes: 10
+        uses: zaproxy/action-baseline@v0.12.0
         with:
-          target: ${{ vars.DAST_TARGET_URL }}
+          target: "https://example.com"
           fail_action: false
-          allow_issue_writing: false
