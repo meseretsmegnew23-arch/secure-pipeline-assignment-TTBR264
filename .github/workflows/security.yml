@@ -123,7 +123,6 @@ jobs:
             npm install
           fi
           npm run build --if-present
-
   dast-scan:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
@@ -134,3 +133,5 @@ jobs:
         with:
           target: "https://example.com"
           fail_action: false
+          allow_issue_writing: false
+
