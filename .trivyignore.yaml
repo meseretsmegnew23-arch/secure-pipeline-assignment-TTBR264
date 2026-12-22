@@ -1,0 +1,4 @@
+vulnerabilities:
+  - id: CVE-2020-8203
+    expired_at: 2027-01-21
+    statement: Temporary exception while the lodash upgrade is tested
