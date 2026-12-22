@@ -1,21 +1,12 @@
 version: 1
-
-gates:
-  hard_gate:
-    severities:
-      - CRITICAL
-    fail_on_findings: true
-
-  soft_gate:
-    severities:
-      - MEDIUM
-      - LOW
-    fail_on_findings: false
-    upload_report: true
-
+hard_gate:
+  severity: [CRITICAL, HIGH]
+  action: fail
+soft_gate:
+  severity: [MEDIUM, LOW]
+  action: warn
+  report: trivy-soft-report
 exceptions:
-  - id: CVE-2023-44487
-    reason: "Temporary exception while upstream patch is verified"
-    expires_on: "2027-01-19"
-    scope:
-      - sca-trivy
+  - cve: CVE-2020-8203
+    reason: Temporary exception while the lodash upgrade is tested
+    expires: 2027-01-21
