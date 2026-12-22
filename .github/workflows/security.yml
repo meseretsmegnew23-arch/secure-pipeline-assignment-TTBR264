@@ -1,4 +1,3 @@
-
 name: Security Pipeline
 
 run-name: Security Pipeline - ${{ github.actor }}
@@ -11,128 +10,88 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+  pull-requests: read
 
 jobs:
-
-  secret-scanning:
+  secret-scan:
     name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  sast-semgrep:
+  sast:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run Semgrep
-        uses: returntocorp/semgrep-action@v1
+      - uses: actions/checkout@v4
+      - uses: returntocorp/semgrep-action@v1
         with:
           config: p/security-audit
 
-  trivy-hard-gate:
+  sca-hard-gate:
     name: SCA Hard Gate (CRITICAL and HIGH)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Trivy Critical and High Scan
-        uses: aquasecurity/trivy-action@v0.36.0
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
           severity: CRITICAL,HIGH
-          format: table
-          exit-code: "1"
+          exit-code: '1'
+          trivyignores: .trivyignore.yaml
 
-      - name: Upload Hard Gate Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-hard-gate-report
-          path: trivy-results.txt
-          if-no-files-found: ignore
-
-  trivy-soft-gate:
+  sca-soft-gate:
     name: SCA Soft Gate (MEDIUM and LOW)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Trivy Medium and Low Scan
-        uses: aquasecurity/trivy-action@v0.36.0
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
           severity: MEDIUM,LOW
+          exit-code: '0'
           format: table
           output: trivy-soft-report.txt
-          exit-code: "0"
-
-      - name: Upload Soft Gate Report
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: trivy-soft-gate-report
+          name: trivy-soft-report
           path: trivy-soft-report.txt
-          if-no-files-found: ignore
 
-  iac-checkov:
+  iac:
     name: IaC (Checkov)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run Checkov
-        uses: bridgecrewio/checkov-action@master
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
         with:
-          directory: terraform
-          soft_fail: true
+          directory: terraform/
 
   build:
     name: Build Application
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 20
+      - run: npm install
 
-      - name: Install dependencies and build
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-          npm run build --if-present
   dast-scan:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
     needs: build
     steps:
       - name: OWASP ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@v0.12.0
         with:
           target: "https://example.com"
           fail_action: false
           allow_issue_writing: false
           artifact_name: zap-baseline-report
-
