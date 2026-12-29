@@ -1,7 +1,8 @@
-const { exec } = require("child_process");
+const { execFile } = require("child_process");
 
-// Intentionally unsafe (assignment test): input reaches a shell command
+// Fixed: no shell, and the input is validated
 function ping(host) {
-  exec("ping -c 1 " + host);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9.-]*$/.test(host)) throw new Error("Invalid host");
+  execFile("ping", ["-c", "1", host]);
 }
 module.exports = ping;
